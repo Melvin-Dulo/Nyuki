@@ -951,15 +951,10 @@ app.get("/api/reviews/business/:businessId", (req, res) => {
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews
       : 0;
 
-  const qualifiesForRecommendations =
-    totalReviews >= 100 &&
-    averageRating >= 4.0;
-
   res.json({
     businessId,
     totalReviews,
     averageRating: Number(averageRating.toFixed(2)),
-    qualifiesForRecommendations
   });
 });
 
