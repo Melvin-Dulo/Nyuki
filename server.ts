@@ -379,72 +379,58 @@ app.get("/api/health", (req, res) => {
 });
 
 // --- AUTH APIS ---
+
 app.post("/api/auth/register-business", (req, res) => {
-  const { businessName, industry, adminName, email, phone, password, plan } = req.body;
+  const {
+    businessName,
+    industry,
+    adminName,
+    email,
+    phone,
+    password
+  } = req.body;
+
   if (!businessName || !adminName || !email || !phone || !password) {
-    return res.status(400).json({ error: "Missing required onboarding properties." });
+    return res.status(400).json({
+      error: "Missing required onboarding properties."
+    });
   }
 
   const db = loadDB();
+
   const businessId = "bz-" + Math.random().toString(36).substring(2, 9);
   const userId = "usr-" + Math.random().toString(36).substring(2, 9);
 
-const foundingStandardCount = db.businesses.filter(
-  b =>
-    b.subscriptionPlan === "STANDARD" &&
-    b.isFoundingPartner
-).length;
-
-const foundingEnterpriseCount = db.businesses.filter(
-  b =>
-    b.subscriptionPlan === "ENTERPRISE" &&
-    b.isFoundingPartner
-).length;
-
-const qualifiesForFoundingPartner =
-  plan === "ENTERPRISE"
-    ? foundingEnterpriseCount < 100
-    : foundingStandardCount < 100;
-  
   const newBusiness: Business = {
-  id: businessId,
-  name: businessName,
-  industry: industry || "Clinics/Hospitals",
-  address: "Regus Suite Area, Nairobi",
-  email,
-  phone,
-  operatingHours: { start: "08:00", end: "17:00" },
-  timezone: "EAT (UTC+3)",
-  logoUrl: "",
-  description: `A registered provider in ${industry || "service delivery"}.`,
-  revenueModel: "TRANSACTION_BASED",
-
-subscriptionPlan:
-  plan === "ENTERPRISE"
-    ? "ENTERPRISE"
-    : "STANDARD",
-    
+    id: businessId,
+    name: businessName,
+    industry: industry || "Clinics/Hospitals",
+    address: "Regus Suite Area, Nairobi",
+    email,
+    phone,
+    operatingHours: {
+      start: "08:00",
+      end: "17:00"
+    },
+    timezone: "EAT (UTC+3)",
+    logoUrl: "",
+    description: `A registered provider in ${industry || "service delivery"}.`,
+    revenueModel: "TRANSACTION_BASED",
     isRecommended: false,
-recommendationSubscribed: false,
-recommendationFeeKES: 100,
- 
-    isFoundingPartner: qualifiesForFoundingPartner,
-foundingExpiresAt: qualifiesForFoundingPartner
-  ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-  : undefined
-};
+    recommendationSubscribed: false,
+    recommendationFeeKES: 500
+  };
 
   const newAdmin: User = {
     id: userId,
     email,
     name: adminName,
     role: UserRole.BUSINESS_ADMIN,
-    businessId: businessId,
+    businessId,
     phone,
     monthlyBookingsCount: 0
   };
 
-  // Seed default service for new business to avoid empty pages
   const defaultService: Service = {
     id: "svc-" + Math.random().toString(36).substring(2, 9),
     businessId,
@@ -460,33 +446,15 @@ foundingExpiresAt: qualifiesForFoundingPartner
   db.users.push(newAdmin);
   db.services.push(defaultService);
 
-// Initial business registration record
-let registrationAmount = 0;
-let registrationDescription = "Business Account Registration";
-let registrationStatus: "Pending" | "Paid" = "Paid";
-
-if (plan === "ENTERPRISE") {
-registrationAmount = qualifiesForFoundingPartner
-? 25000
-: 50000;
-
-registrationDescription = qualifiesForFoundingPartner
-? "Founding Enterprise Subscription"
-: "Enterprise Subscription";
-
-registrationStatus = "Pending";
-}
-
-db.invoices.push({
-id: "inv-" + Math.random().toString(36).substring(2, 9),
-businessId,
-amountKES: registrationAmount,
-description: registrationDescription,
-transactionDate: new Date().toISOString().split("T")[0],
-status: registrationStatus,
-paymentMethod: "M-Pesa STK"
-});
-
+  db.invoices.push({
+    id: "inv-" + Math.random().toString(36).substring(2, 9),
+    businessId,
+    amountKES: 0,
+    description: "Free Business Account Registration",
+    transactionDate: new Date().toISOString().split("T")[0],
+    status: "Paid",
+    paymentMethod: "M-Pesa STK"
+  });
 
   db.auditLogs.push({
     id: "aud-" + Math.random().toString(36).substring(2, 9),
@@ -498,9 +466,13 @@ paymentMethod: "M-Pesa STK"
 
   saveDB(db);
 
-  // Return generated user & business directly to log inside Client storage
-  res.json({ success: true, user: newAdmin, business: newBusiness });
+  res.json({
+    success: true,
+    user: newAdmin,
+    business: newBusiness
+  });
 });
+
 
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body;
