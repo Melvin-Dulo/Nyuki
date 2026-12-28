@@ -27,6 +27,7 @@ export enum QueueStatus {
 }
 
 
+
 export interface Business {
   id: string;
   name: string;
@@ -43,16 +44,13 @@ export interface Business {
   description: string;
 
   revenueModel: "TRANSACTION_BASED";
-  subscriptionPlan?: "STANDARD" | "ENTERPRISE";
-
-  isFoundingPartner: boolean;
-  foundingExpiresAt?: string;
 
   isRecommended?: boolean;
   recommendationSubscribed?: boolean;
   recommendationFeeKES?: number;
   recommendationRenewalDate?: string;
 }
+
 
 export interface User {
   id: string;
