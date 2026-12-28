@@ -45,10 +45,6 @@ export interface Business {
 
   revenueModel: "TRANSACTION_BASED";
 
-  isRecommended?: boolean;
-  recommendationSubscribed?: boolean;
-  recommendationFeeKES?: number;
-  recommendationRenewalDate?: string;
 }
 
 
