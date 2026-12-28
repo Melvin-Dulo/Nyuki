@@ -127,16 +127,19 @@ export interface Review {
   createdAt: string;
 }
 
+
 export interface Invoice {
   id: string;
   businessId?: string;
   customerId?: string;
+  queueEntryId?: string;
   amountKES: number;
   description: string;
   transactionDate: string;
   status: "Paid" | "Pending";
   paymentMethod: "M-Pesa STK" | "M-Pesa Paybill" | "Credit Card" | "Debit Card";
 }
+
 export interface CareerApplication {
   id: string;
   name: string;
