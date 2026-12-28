@@ -796,66 +796,56 @@ app.post("/api/queue/:id/action", (req, res) => {
       const aptIdx = db.appointments.findIndex(a => a.id === entry.appointmentId);
       if (aptIdx !== -1) db.appointments[aptIdx].status = AppointmentStatus.IN_SERVICE;
     }
+  
   } else if (action === "complete") {
-    entry.status = QueueStatus.COMPLETED;
-    entry.completedAt = new Date().toISOString();
-    entry.position = 0;
-    if (entry.appointmentId) {
-      const aptIdx = db.appointments.findIndex(a => a.id === entry.appointmentId);
-      if (aptIdx !== -1) db.appointments[aptIdx].status = AppointmentStatus.COMPLETED;
-    const appointment = db.appointments[aptIdx];
-    const business = db.businesses.find(
-  b => b.id === appointment.businessId
-);
-      const commissionRate =
-business?.subscriptionPlan === "ENTERPRISE"
-? 0
-: business?.isFoundingPartner &&
-business?.foundingExpiresAt &&
-new Date(business.foundingExpiresAt) > new Date()
-? 0.015
-: 0.03;
+    // Prevent repeated completion and duplicate billing.
+    if (entry.status !== QueueStatus.COMPLETED) {
+      entry.status = QueueStatus.COMPLETED;
+      entry.completedAt = new Date().toISOString();
+      entry.position = 0;
 
-    const service = db.services.find(
-  s => s.id === appointment.serviceId
-);
+      if (entry.appointmentId) {
+        const aptIdx = db.appointments.findIndex(
+          a => a.id === entry.appointmentId
+        );
 
-const serviceAmount = service?.priceKES || 0;
-      const commissionAmount = Math.round(
-  serviceAmount * commissionRate
-);
-   if (commissionAmount > 0) {
-  db.invoices.push({
-    id: "inv-" + Math.random().toString(36).substring(2, 9),
-    businessId: appointment.businessId,
-    amountKES: commissionAmount,
-    description:
-business?.subscriptionPlan === "ENTERPRISE"
-? "Enterprise Subscription"
-: business?.isFoundingPartner
-? "Founding Partner Commission (1.5%)"
-: "Business Commission (3%)",
+        if (aptIdx !== -1) {
+          db.appointments[aptIdx].status = AppointmentStatus.COMPLETED;
+        }
+      }
 
-    transactionDate: new Date().toISOString().split("T")[0],
-    status: "Pending",
-    paymentMethod: "M-Pesa STK"
-  });
-}
+      // KES 20 fee for appointments and walk-in services.
+      const existingInvoice = db.invoices.find(
+        invoice => invoice.queueEntryId === entry.id
+      );
+
+      if (!existingInvoice) {
+        db.invoices.push({
+          id: "inv-" + Math.random().toString(36).substring(2, 9),
+          businessId: bzId,
+          queueEntryId: entry.id,
+          amountKES: 20,
+          description: "Booking Fee - Completed Service",
+          transactionDate: new Date().toISOString().split("T")[0],
+          status: "Pending",
+          paymentMethod: "M-Pesa STK"
+        });
+      }
+
+      // Completion SMS and feedback request.
+      db.notificationLogs.push({
+        id: "notif-" + Math.random().toString(36).substring(2, 9),
+        businessId: bzId,
+        type: "SMS",
+        recipient: entry.customerPhone,
+        message: `ASANTE! Service complete for Ticket ${entry.queueNumber}. Thank you for using Nyuki Flow to bypass waiting lines. Rate your coordinate experience!`,
+        eventType: "service_completed",
+        status: "Sent",
+        sentAt: new Date().toISOString()
+      });
     }
 
-    // Trigger completion SMS & feedback request
-    db.notificationLogs.push({
-      id: "notif-" + Math.random().toString(36).substring(2, 9),
-      businessId: bzId,
-      type: "SMS",
-      recipient: entry.customerPhone,
-      message: `ASANTE! Service complete for Ticket ${entry.queueNumber}. Thank you for using Nyuki Flow to bypass waiting lines. Rate your coordinate experience!`,
-      eventType: "service_completed",
-      status: "Sent",
-      sentAt: new Date().toISOString()
-    });
-
-    // Recalculate remaining active positions
+    // Recalculate remaining active positions.
     let posCount = 1;
     db.queueEntries.forEach(q => {
       if (q.businessId === bzId && q.status !== QueueStatus.COMPLETED) {
@@ -863,6 +853,7 @@ business?.subscriptionPlan === "ENTERPRISE"
         q.waitTimeEstimateMinutes = Math.max(5, 12 * q.position);
       }
     });
+
   } else if (action === "skip") {
     entry.status = QueueStatus.COMPLETED; // archived
     entry.position = 0;
