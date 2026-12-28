@@ -86,7 +86,6 @@ export default function LandingPage({ onNavigate, onOpenAuth }: LandingPageProps
             <a href="#features" className="hover:text-amber-600 transition-colors">Features</a>
             <a href="#industries" className="hover:text-amber-600 transition-colors">Industries</a>
             <a href="#pricing" className="hover:text-amber-600 transition-colors">Pricing</a>
-            <button onClick={() => onNavigate("careers")} className="hover:text-amber-600 transition-colors cursor-pointer">Careers</button>
             <a href="#contact" className="hover:text-amber-600 transition-colors">Contact</a>
           </nav>
 
