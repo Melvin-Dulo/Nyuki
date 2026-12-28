@@ -416,9 +416,6 @@ app.post("/api/auth/register-business", (req, res) => {
     logoUrl: "",
     description: `A registered provider in ${industry || "service delivery"}.`,
     revenueModel: "TRANSACTION_BASED",
-    isRecommended: false,
-    recommendationSubscribed: false,
-    recommendationFeeKES: 500
   };
 
   const newAdmin: User = {
